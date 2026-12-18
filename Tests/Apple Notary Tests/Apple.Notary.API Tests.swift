@@ -1,0 +1,80 @@
+import Apple_Notary
+import Apple_Notary_Test_Support
+import Byte
+import HTTP
+import HTTP_Router
+import HTTP_Router_Interface
+import IETF_RFC_9110
+import Interface
+import Interface_Test_Support
+import Testing
+
+extension Apple.Notary.API {
+    @Suite
+    struct Test {
+        @Suite
+        struct Integration {}
+    }
+}
+
+extension Apple.Notary.API.Test {
+    static func body(_ request: HTTP.Router.Request) -> String {
+        String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+    }
+
+    static func request(_ call: Apple.Notary.API.Call) throws -> HTTP.Router.Request {
+        try Apple.Notary.API.router.request(for: call)
+    }
+}
+
+extension Apple.Notary.API.Test.Integration {
+    @Test
+    func `a submission is POST /notary/v2/submissions with its name and digest as JSON`() throws {
+        let call = Apple.Notary.API.Call.submissions(.submit(.init(name: "App.zip", sha256: "ab12")))
+        let request = try Apple.Notary.API.Test.request(call)
+
+        #expect(request.method == .post)
+        #expect(request.target.reference == "/notary/v2/submissions")
+        #expect(Apple.Notary.API.Test.body(request) == #"{"submissionName":"App.zip","sha256":"ab12"}"#)
+    }
+
+    @Test
+    func `a status is GET /notary/v2/submissions/{id} and its log is GET .../logs`() throws {
+        let report = try Apple.Notary.API.Test.request(.submissions(.report(id: "abc")))
+        let log = try Apple.Notary.API.Test.request(.submissions(.log(id: "abc")))
+
+        #expect(report.method == .get)
+        #expect(report.target.reference == "/notary/v2/submissions/abc")
+        #expect(log.method == .get)
+        #expect(log.target.reference == "/notary/v2/submissions/abc/logs")
+    }
+
+    @Test
+    func `the router reads each request back as the call that printed it`() throws {
+        for call in [
+            Apple.Notary.API.Call.submissions(.submit(.init(name: "App.zip", sha256: "ab12"))),
+            .submissions(.report(id: "abc")),
+            .submissions(.log(id: "abc")),
+        ] {
+            let request = try Apple.Notary.API.Test.request(call)
+            #expect(try Apple.Notary.API.router.call(for: request) == call)
+        }
+    }
+
+    @Test
+    func `the served fake answers a submission with Apple's JSON and refuses an unknown id with 404`() async throws {
+        let submitted = Interface::Interface.Recording<Apple.Notary.Submission.Create>()
+        let serve = Apple.Notary.API.served(.holding(submitted, statuses: [.rejected]))
+
+        let sent = await serve(try Apple.Notary.API.Test.request(.submissions(.submit(.init(name: "App.zip", sha256: "ab12")))))
+        #expect(sent.status == .ok)
+        #expect(submitted.calls == [.init(name: "App.zip", sha256: "ab12")])
+
+        let report = await serve(try Apple.Notary.API.Test.request(.submissions(.report(id: "submission-1"))))
+        let text = String(decoding: (report.content ?? []).map(\.bitPattern), as: UTF8.self)
+        #expect(text.contains(#""status":"Rejected""#))
+
+        let missing = await serve(try Apple.Notary.API.Test.request(.submissions(.report(id: "nope"))))
+        #expect(missing.status == .notFound)
+    }
+}
