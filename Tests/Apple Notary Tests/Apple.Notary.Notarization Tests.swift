@@ -20,13 +20,12 @@
     import Synchronization
     import Testing
 
-    extension Apple.Notary {
+    extension Apple.Notary.Notarization {
         @Suite
-        struct NotarizationTest {}
+        struct Test {}
     }
 
-    extension Apple.Notary.NotarizationTest {
-        /// What the fake network saw.
+    extension Apple.Notary.Notarization.Test {
         final class Wire: Sendable {
             let requests = Mutex<[HTTP.Router.Request]>([])
 
@@ -61,16 +60,16 @@
                 return HTTP.Router.Response(status: .ok, headers: [], content: Array("{\"issues\":[\"bad\"]}".utf8).map(Byte.init(bitPattern:)))
             }
             return Apple.Notary.Notarization(
-                key: Apple.Notary.TokenTest.key,
+                key: Apple.Notary.Token.Test.key,
                 network: network,
-                now: { 1_000 },
+                now: { .seconds(1_000) },
                 interval: .seconds(15),
                 timeout: timeout,
                 sleep: { _ in slept.value.withLock { $0 += 1 } }
             )
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `an accepted archive is submitted with its name and digest, then written to the object Apple names with the session token signed`() async throws {
             let wire = Wire()
 
@@ -89,7 +88,7 @@
             #expect(upload.content?.map(\.bitPattern) == Self.bytes.map(\.bitPattern))
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `the submission's digest is the SHA-256 of the archive`() async throws {
             let wire = Wire()
 
@@ -100,7 +99,7 @@
             #expect(text.contains(#""sha256":"\#(NIST.FIPS.`180`.`4`.SHA256.digest(Self.bytes).hex)""#))
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `it looks again after the interval while Apple is still working`() async throws {
             let wire = Wire()
             let slept = Count()
@@ -110,7 +109,7 @@
             #expect(slept.value.withLock { $0 } == 2)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a rejected archive fails with the verdict and the developer log`() async throws {
             let wire = Wire()
 
@@ -119,7 +118,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `no verdict within the timeout fails with the submission's id`() async throws {
             let wire = Wire()
 
@@ -128,7 +127,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `the contract notarizes an archive it reads and staples with xcrun`() throws {
             let wire = Wire()
             let commands = Mutex<[[Swift.String]]>([])
@@ -153,7 +152,7 @@
             #expect(commands.withLock { $0 } == [["PATH=/usr/bin", "xcrun", "stapler", "staple", "/tmp/App.app"]])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a failed stapler is a failure with what it said`() {
             let contract = Release.App.Notarization.notary(
                 Self.notarization(Wire()),

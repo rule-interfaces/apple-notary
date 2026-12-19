@@ -12,9 +12,6 @@
     import Synchronization
 
     extension Release.App.Notarization {
-        /// Apple's notary service as release's notarization: `notarize` submits the archive and waits for Apple's verdict, and `staple` has `xcrun stapler` put the ticket on the app.
-        ///
-        /// The contract is synchronous and Apple's API is not, so `notarize` waits for its own task. Release's contract should be asynchronous; until then the caller must not be the only thread of the executor that runs the task.
         public static func notary(
             _ notarization: Apple.Notary.Notarization,
             reading: File.System.Reading,
@@ -38,15 +35,16 @@
                         throw .init("could not read \(input.archive.string)")
                     }
                     let name = input.archive.string.split(separator: "/").last.map(Swift.String.init) ?? input.archive.string
-                    let outcome = Self.blocking { () async -> Apple.Notary.Notarization.Failure? in
+                    // SAFETY: a lock because the task that notarizes and the thread that waits for it share the one failure; the semaphore orders the two.
+                    let outcome = Mutex<Apple.Notary.Notarization.Failure?>(nil)
+                    Self.blocking {
                         do throws(Apple.Notary.Notarization.Failure) {
                             try await notarization.notarize(bytes, named: name)
-                            return nil
                         } catch {
-                            return error
+                            outcome.withLock { $0 = error }
                         }
                     }
-                    if let outcome { throw .init(outcome.description) }
+                    if let failure = outcome.withLock({ $0 }) { throw .init(failure.description) }
                 },
                 staple: { input throws(Release.App.Failure) in
                     let configuration = Process.Spawn.Configuration(
@@ -70,16 +68,14 @@
             )
         }
 
-        static func blocking<Value: Sendable>(_ body: @escaping @Sendable () async -> Value) -> Value {
+        static func blocking(_ body: @escaping @Sendable () async -> Void) {
             let done = DispatchSemaphore(value: 0)
-            let result = Mutex<Value?>(nil)
-            Task.detached {
-                let value = await body()
-                result.withLock { $0 = value }
+            let work = Task {
+                await body()
                 done.signal()
             }
             done.wait()
-            return result.withLock { $0 }!
+            work.cancel()
         }
     }
 #endif

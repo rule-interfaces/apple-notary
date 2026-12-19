@@ -8,7 +8,7 @@
     extension Apple.Notary {
         public static func client(
             key: Apple.Notary.Key,
-            now: Int,
+            now: Duration,
             over client: HTTP.Client
         ) throws(Apple.Notary.Token.Error) -> HTTP.Client {
             let token = try Apple.Notary.Token(key: key, now: now)

@@ -1,7 +1,6 @@
 public import JSON
 
 extension Apple.Notary.Submission {
-    /// How far Apple is with a submission. Apple documents four values; another is kept as written.
     @frozen public struct Status: RawRepresentable, Hashable, Sendable {
         public let rawValue: String
 
@@ -26,8 +25,11 @@ extension Apple.Notary.Submission.Status {
 
     public static var rejected: Self { Self(rawValue: "Rejected") }
 
-    /// Whether Apple has finished with the submission, whatever its verdict.
     public var isFinished: Bool { self != .inProgress }
 }
 
 extension Apple.Notary.Submission.Status: JSON.Coded {}
+
+extension Apple.Notary.Submission.Status: CustomStringConvertible {
+    public var description: String { rawValue }
+}

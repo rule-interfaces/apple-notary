@@ -3,7 +3,6 @@ public import JSON
 public import JSON_Macros
 
 extension Apple.Notary {
-    /// The temporary place Apple gives for one archive: an Amazon S3 object and the credentials to write it.
     @Coded
     @frozen public struct Upload: JSON.Coded, Hashable, Sendable {
         @Named("awsAccessKeyId")
