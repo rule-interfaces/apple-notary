@@ -1,20 +1,8 @@
+public import Coder
 public import FIPS_180_4_Digest
 public import JSON
 
-extension NIST.FIPS.`180`.`4`.Digest: JSON.Serializable {
-    public static var shape: JSON.Shape { .string }
-
-    public static func serialize(_ value: Self) -> JSON {
-        .string(value.hex)
-    }
-
-    public static func deserialize(_ json: JSON) throws(JSON.Error) -> Self {
-        try validated(try String.deserialize(json))
-    }
-
-    public static func deserialize(events: inout JSON.Span.Stream) throws(JSON.Error) -> Self {
-        try validated(try String.deserialize(events: &events))
-    }
+extension NIST.FIPS.`180`.`4`.Digest: JSON.Coded {
 
     static func validated(_ text: String) throws(JSON.Error) -> Self {
         guard let digest = Self(hex: text) else {
@@ -22,8 +10,12 @@ extension NIST.FIPS.`180`.`4`.Digest: JSON.Serializable {
         }
         return digest
     }
-}
 
-extension NIST.FIPS.`180`.`4`.Digest: JSON.Coded {
-    public static var coder: JSON.Serialized<Self> { JSON.Serialized() }
+    static func text(_ value: borrowing Self) throws(JSON.Error) -> String {
+        value.hex
+    }
+
+    public static var coder: Map<String, Self, JSON.Error>.Coder<JSON.String> {
+        Map.Coder(upstream: JSON.String(), forward: validated, backward: text)
+    }
 }
