@@ -1,6 +1,6 @@
 public import Coder
-public import FIPS_180_4_Digest
 public import JSON
+public import NIST_FIPS_180_4_Digest
 
 extension NIST.FIPS.`180`.`4`.Digest: JSON.Coded {
 

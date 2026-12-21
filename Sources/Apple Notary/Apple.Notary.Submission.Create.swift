@@ -1,7 +1,7 @@
 import Coder_Macros
-public import FIPS_180_4_Digest
 public import JSON
 public import JSON_Macros
+public import NIST_FIPS_180_4_Digest
 
 extension Apple.Notary.Submission {
     @Coded(nulls: .omitted)

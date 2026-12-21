@@ -63,6 +63,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `the client sends to appstoreconnect.apple.com with the token as bearer, and the router reads the request back`() async throws {
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let asked = Mutex<[HTTP.Router.Request]>([])
             let fake = Apple.Notary.API.holding()
             let network = HTTP.Client.answered { request in

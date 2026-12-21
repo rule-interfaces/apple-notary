@@ -4,7 +4,7 @@
     import Apple_Notary_Release
     import Apple_Notary_Test_Support
     import Byte
-    import FIPS_180_4
+    import NIST_FIPS_180_4
     import File_System
     import File_System_Interface
     import HTTP
@@ -27,6 +27,7 @@
 
     extension Apple.Notary.Notarization.Test {
         final class Wire: Sendable {
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let requests = Mutex<[HTTP.Router.Request]>([])
 
             func to(host: Swift.String) -> [HTTP.Router.Request] {
@@ -35,7 +36,7 @@
         }
 
         final class Count: Sendable {
-            let value = Mutex(0)
+            let value = Atomic<Int>(0)
         }
 
         static let bytes: [Byte] = Array("archive".utf8).map(Byte.init(bitPattern:))
@@ -65,7 +66,7 @@
                 now: { .seconds(1_000) },
                 interval: .seconds(15),
                 timeout: timeout,
-                sleep: { _ in slept.value.withLock { $0 += 1 } }
+                sleep: { _ in slept.value.add(1, ordering: .sequentiallyConsistent) }
             )
         }
 
@@ -106,7 +107,7 @@
 
             try await Self.notarization(wire, statuses: [.inProgress, .inProgress, .accepted], slept: slept).notarize(Self.bytes, named: "App.zip")
 
-            #expect(slept.value.withLock { $0 } == 2)
+            #expect(slept.value.load(ordering: .sequentiallyConsistent) == 2)
         }
 
         @Test(.timeLimit(.minutes(1)))
@@ -128,8 +129,9 @@
         }
 
         @Test(.timeLimit(.minutes(1)))
-        func `the contract notarizes an archive it reads and staples with xcrun`() throws {
+        func `the contract notarizes an archive it reads and staples with xcrun`() async throws {
             let wire = Wire()
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let commands = Mutex<[[Swift.String]]>([])
             let path: Path::Path = "/tmp/apple-notary-notarization-test.zip"
             try File.System.Writing.system.write(Self.bytes, to: path, intermediates: .created, options: .init())
@@ -145,15 +147,15 @@
             )
 
             #expect(contract.ready() == nil)
-            try contract.notarize(path)
-            try contract.staple("/tmp/App.app")
+            try await contract.notarize(path)
+            try await contract.staple("/tmp/App.app")
 
             #expect(wire.to(host: "amazonaws.com").count == 1)
             #expect(commands.withLock { $0 } == [["PATH=/usr/bin", "xcrun", "stapler", "staple", "/tmp/App.app"]])
         }
 
         @Test(.timeLimit(.minutes(1)))
-        func `a failed stapler is a failure with what it said`() {
+        func `a failed stapler is a failure with what it said`() async {
             let contract = Release.App.Notarization.notary(
                 Self.notarization(Wire()),
                 reading: .system,
@@ -161,7 +163,7 @@
                 path: []
             )
 
-            #expect(throws: Release.App.Failure.self) { try contract.staple("/tmp/App.app") }
+            await #expect(throws: Release.App.Failure.self) { try await contract.staple("/tmp/App.app") }
         }
     }
 #endif

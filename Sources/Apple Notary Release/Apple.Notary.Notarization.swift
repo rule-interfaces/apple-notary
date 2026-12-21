@@ -5,8 +5,8 @@
     import Amazon_S3_HTTP_Client
     import Amazon_Signature
     public import Byte
-    import FIPS_180_4
-    import FIPS_180_4_Digest
+    import NIST_FIPS_180_4
+    import NIST_FIPS_180_4_Digest
     import HTTP_Client_Interface
     public import HTTP
     public import HTTP_Client

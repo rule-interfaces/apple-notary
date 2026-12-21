@@ -1,14 +1,14 @@
 import Apple_Notary
 import Apple_Notary_Test_Support
 import Byte
-import FIPS_180_4
-import FIPS_180_4_Digest
 import HTTP
 import HTTP_Router
 import HTTP_Router_Interface
 import IETF_RFC_9110
 import Interface
 import Interface_Test_Support
+import NIST_FIPS_180_4
+import NIST_FIPS_180_4_Digest
 import Testing
 
 extension Apple.Notary.API {
