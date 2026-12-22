@@ -80,4 +80,21 @@ extension Apple.Notary.API.Test.Integration {
         let missing = await serve(try Apple.Notary.API.Test.request(.submissions(.report(id: "nope"))))
         #expect(missing.status == .notFound)
     }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a report gives its submission, its status and its name`() async throws {
+        let report = try await Apple.Notary.API.holding(statuses: [.rejected]).submissions.report(id: "submission-1")
+
+        #expect(report.id == "submission-1")
+        #expect(report.status == .rejected)
+        #expect(report.name == "App.zip")
+    }
+
+    @Test
+    func `a status is the word Apple sends`() {
+        let status: Apple.Notary.Submission.Status = "Invalid"
+
+        #expect(status == .invalid)
+        #expect(status.isFinished)
+    }
 }

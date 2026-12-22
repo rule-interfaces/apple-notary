@@ -52,3 +52,6 @@ extension Apple.Notary.Failure.Refusal: Coding {
         buffer.content = text.map(Byte.init(bitPattern:))
     }
 }
+
+extension Apple.Notary.Failure.Refusal: Swift.Equatable {}
+extension Apple.Notary.Failure.Refusal: Swift.Hashable {}

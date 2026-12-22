@@ -34,7 +34,7 @@
                     } catch {
                         throw .init("could not read \(input.archive.string)")
                     }
-                    let name = input.archive.string.split(separator: "/").last.map(Swift.String.init) ?? input.archive.string
+                    let name = Swift.String(input.archive.string.split(separator: "/").suffix(1).joined())
                     // SAFETY: a lock because the task that notarizes and the thread that waits for it share the one failure; the semaphore orders the two.
                     let outcome = Mutex<Apple.Notary.Notarization.Failure?>(nil)
                     Self.blocking {

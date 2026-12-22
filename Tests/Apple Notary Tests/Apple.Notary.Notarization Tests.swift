@@ -1,7 +1,7 @@
 #if Release
     import Apple_Notary
     import Apple_Notary_HTTP_Client
-    import Apple_Notary_Release
+    @testable import Apple_Notary_Release
     import Apple_Notary_Test_Support
     import Byte
     import NIST_FIPS_180_4
@@ -163,6 +163,102 @@
                 path: []
             )
 
+            await #expect(throws: Release.App.Failure.self) { try await contract.staple("/tmp/App.app") }
+        }
+
+        static func failing(
+            _ answer: @escaping @Sendable (HTTP.Router.Request) async throws(HTTP.Client.Error) -> HTTP.Router.Response
+        ) -> Apple.Notary.Notarization {
+            Apple.Notary.Notarization(
+                key: Apple.Notary.Token.Test.key,
+                network: HTTP.Client { request throws(HTTP.Client.Error) in try await answer(request) },
+                now: { .seconds(1_000) }
+            )
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a refused submission fails with Apple's reason and says it`() async throws {
+            let failure = await #expect(throws: Apple.Notary.Notarization.Failure.self) {
+                try await Self.notarization(Wire()).notarize(Self.bytes, named: "")
+            }
+
+            let refused = Apple.Notary.Error(errors: [.init(code: "INVALID", title: "Invalid submission")])
+            #expect(failure == .apple(.refused(refused, .badRequest)))
+            #expect(failure?.description.hasSuffix(": Invalid submission") == true)
+        }
+
+        @Test
+        func `a refusal without a reason says that none was given`() {
+            let failure = Apple.Notary.Notarization.Failure.apple(.refused(nil, .forbidden))
+
+            #expect(failure.description.hasSuffix("no reason given"))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a service that cannot be reached fails as unreachable`() async {
+            let notarization = Self.failing { _ throws(HTTP.Client.Error) in throw .unreachable }
+
+            await #expect(throws: Apple.Notary.Notarization.Failure.apple(.unreachable)) {
+                try await notarization.notarize(Self.bytes, named: "App.zip")
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `an answer that does not read fails as unreadable`() async {
+            let notarization = Self.failing { _ throws(HTTP.Client.Error) in
+                HTTP.Router.Response(status: .ok, headers: [], content: Array("not JSON".utf8).map(Byte.init(bitPattern:)))
+            }
+
+            await #expect(throws: Apple.Notary.Notarization.Failure.apple(.unreadable)) {
+                try await notarization.notarize(Self.bytes, named: "App.zip")
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `without a sleep of its own it waits on the clock between looks`() async throws {
+            var notarization = Apple.Notary.Notarization(
+                key: Apple.Notary.Token.Test.key,
+                network: Self.notarization(Wire(), statuses: [.inProgress, .accepted]).network,
+                now: { .seconds(1_000) }
+            )
+            notarization.interval = .milliseconds(1)
+
+            try await notarization.notarize(Self.bytes, named: "App.zip")
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a log answered without content is empty`() async throws {
+            let notarization = Self.notarization(Wire())
+            let logless = Self.failing { request throws(HTTP.Client.Error) in
+                if (request.target.reference ?? "").contains("appstoreconnect.apple.com") {
+                    return try await notarization.network.send(request)
+                }
+                return HTTP.Router.Response(status: .ok, headers: [], content: nil)
+            }
+
+            #expect(await logless.log(of: "submission-1", on: try logless.api())?.isEmpty == true)
+        }
+
+        @Test
+        func `a verdict without a log says only the status`() {
+            let failure = Apple.Notary.Notarization.Failure.verdict(.invalid, log: nil)
+
+            #expect(failure.description.hasSuffix("ended with Invalid"))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `the contract fails with the verdict, and with a stapler that said nothing`() async throws {
+            let path: Path::Path = "/tmp/apple-notary-rejected-test.zip"
+            try File.System.Writing.system.write(Self.bytes, to: path, intermediates: .created, options: .init())
+            defer { try? File.System.Writing.system.delete(at: path, contents: .deleted) }
+            let contract = Release.App.Notarization.notary(
+                Self.notarization(Wire(), statuses: [.rejected]),
+                reading: .system,
+                running: Process.Running { _ in Process.Output(status: .exited(code: 65), stdout: nil, stderr: nil) },
+                path: []
+            )
+
+            await #expect(throws: Release.App.Failure.self) { try await contract.notarize(path) }
             await #expect(throws: Release.App.Failure.self) { try await contract.staple("/tmp/App.app") }
         }
     }
