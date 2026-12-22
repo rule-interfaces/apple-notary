@@ -29,7 +29,7 @@
             let private_ = try Self.scalar(pem: key.pem)
             let signature: [UInt8]
             do {
-                signature = try NIST.FIPS.`186`.`5`.ECDSA.P256.PrivateKey(rawRepresentation: private_)
+                signature = try NIST.FIPS.`1865`.ECDSA.P256.PrivateKey(rawRepresentation: private_)
                     .signature(for: Array(signing.utf8)).rawRepresentation
             } catch {
                 throw .key
