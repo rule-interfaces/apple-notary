@@ -8,7 +8,6 @@ import IETF_RFC_9110
 import Interface
 import Interface_Test_Support
 import NIST_FIPS_180_4
-import NIST_FIPS_180_4_Digest
 import Testing
 
 extension Apple.Notary.API {

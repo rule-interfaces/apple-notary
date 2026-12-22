@@ -89,7 +89,6 @@ let package = Package(
                 .product(name: "JSON IETF RFC 3339", package: "json"),
                 .product(name: "IETF RFC 3339", package: "ietf-rfc-3339"),
                 .product(name: "NIST FIPS 180-4", package: "nist-fips-180-4"),
-                .product(name: "NIST FIPS 180-4 Digest", package: "nist-fips-180-4"),
                 .product(name: "Form", package: "form"),
                 .product(name: "Form Macros", package: "form"),
                 .product(name: "Coder", package: "coder"),
@@ -126,7 +125,6 @@ let package = Package(
                 .product(name: "Amazon Signature", package: "amazon-signature", condition: .when(traits: ["Release"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Release"])),
                 .product(name: "NIST FIPS 180-4", package: "nist-fips-180-4", condition: .when(traits: ["Release"])),
-                .product(name: "NIST FIPS 180-4 Digest", package: "nist-fips-180-4", condition: .when(traits: ["Release"])),
                 .product(name: "File System", package: "file-system", condition: .when(traits: ["Release"])),
                 .product(name: "File System Interface", package: "file-system", condition: .when(traits: ["Release"])),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Release"])),
@@ -176,7 +174,6 @@ let package = Package(
                 .product(name: "Release App", package: "release", condition: .when(traits: ["Release"])),
                 .product(name: "Amazon S3", package: "amazon-s3", condition: .when(traits: ["Release"])),
                 .product(name: "NIST FIPS 180-4", package: "nist-fips-180-4"),
-                .product(name: "NIST FIPS 180-4 Digest", package: "nist-fips-180-4"),
             ]
         ),
     ],

@@ -6,7 +6,6 @@
     import Amazon_Signature
     public import Byte
     import NIST_FIPS_180_4
-    import NIST_FIPS_180_4_Digest
     import HTTP_Client_Interface
     public import HTTP
     public import HTTP_Client
