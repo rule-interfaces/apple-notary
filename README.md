@@ -1,20 +1,86 @@
 # apple-notary
 
-Use this package when a program submits an archive to Apple's notary service, waits for Apple's verdict and reads its log, and you want each call as one typed value. `Apple.Notary.API` is the root of the interfaces. Its `submissions` is the contract `Apple.Notary.Submissions`, with `submit`, `report` and `log`. A call is one value, such as `.submissions(.report(id: id))`, and `Apple.Notary.API.router` prints it as a request and reads the request back. Build the client with `Apple.Notary.API(over: try Apple.Notary.client(key: key, now: now, over: transport))` from the product `Apple Notary HTTP Client` with the trait `HTTPClient`. `Apple Notary Release`, with the trait `Release`, gives the answer to the notarization contract of [release](https://github.com/rule-codes/release): `Release.App.Notarization.notary(_:reading:running:path:)`. `Apple Notary Test Support` holds an implementation of the contracts in memory and the served fake.
+Apple's notary web API, for Swift
 
-The package follows [stripe](https://github.com/rule-interfaces/stripe): one requirement in an `@Interface` protocol and one typed route per operation, and the failure once for the vendor.
+Class: composition.
 
-## Laws
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
-- `.submissions(.submit(_:))` is `POST /notary/v2/submissions` with `{"submissionName": …, "sha256": …}`. The answer holds the submission's id and `Apple.Notary.Upload`: the bucket, the object, and the temporary Amazon credentials with their session token.
-- `.submissions(.report(id:))` is `GET /notary/v2/submissions/{id}`. Its `status` is `accepted`, `inProgress`, `invalid` or `rejected`; any other value is kept as written.
-- `.submissions(.log(id:))` is `GET /notary/v2/submissions/{id}/logs`. Its `address` is where the developer log, a JSON document, is read.
-- A response with a status from 400 to 599 is `Apple.Notary.Failure.refused` with Apple's `{"errors": […]}` as an `Apple.Notary.Error` and the status. A send that throws is `unreachable`. An answer that does not read is `unreadable`.
-- `Apple.Notary.client(key:now:over:)` resolves each target against `https://appstoreconnect.apple.com`, sends `Apple.Notary.Token` as the bearer and asks for JSON. The token is an ES256 JSON Web Token with the key's id as `kid`, the issuer as `iss`, `aud` `appstoreconnect-v1`, and `exp` twenty minutes after `iat`; its signature is the raw `r` and `s` of ECDSA P-256 over SHA-256. `Apple.Notary.Key.pem` is the text of the `.p8` file, a PKCS #8 private key. A text that is not one makes `Apple.Notary.Token.Error.key`.
-- `Apple.Notary.Notarization.notarize(_:named:)` submits the archive with its SHA-256, writes it with one `PUT` to the object Apple names in the bucket's `us-west-2` host, signed with Signature Version 4 including the `x-amz-security-token` header, and then looks at the status every `interval` until Apple finishes. It returns when the status is `accepted`. It throws `Apple.Notary.Notarization.Failure.verdict` with the developer log when Apple finishes with any other status, `timedOut` when there is no verdict within `timeout`, `upload` when Amazon refuses the archive, `apple` when Apple refuses a request, and `key` when the key is not readable.
-- `Release.App.Notarization.notary(_:reading:running:path:)` answers release's contract. `ready` is `nil` when the key makes a token. `notarize` reads the archive and runs `Apple.Notary.Notarization.notarize`; `staple` runs `xcrun stapler staple` on the app and fails with what the stapler said when it ends with a status other than 0.
-- In `Apple Notary Test Support`, `Apple.Notary.API.holding(_:statuses:)` records each submission, answers `report` with `statuses` in turn (the last one stays), and refuses an id it does not hold with `404`. `Apple.Notary.API.served(_:)` is a function from a request to a response that answers with an implementation.
+## Install
 
-## Not declared yet
+- `.package(url: "https://github.com/rule-interfaces/apple-notary", branch: "main")`
+- `.product(name: "Apple Notary", package: "apple-notary")`
+- `.product(name: "Apple Notary HTTP Client", package: "apple-notary")`
+- `.product(name: "Apple Notary Release", package: "apple-notary")`
+- `.product(name: "Apple Notary Test Support", package: "apple-notary")`
 
-Listing submissions, the notification list of a submission, and a multipart upload of an archive over 5 GB. The contract of release is synchronous; `Release.App.Notarization.notary` waits for its own task until that contract is asynchronous.
+## Products
+
+- `Apple Notary` (library)
+- `Apple Notary HTTP Client` (library)
+- `Apple Notary Release` (library)
+- `Apple Notary Test Support` (library)
+
+## Traits
+
+- `HTTPClient`
+- `Release`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Apple_Notary
+
+- `Apple.Notary` (enum)
+- `Apple.Notary.API` (struct)
+- `Apple.Notary.API.Interface` (protocol)
+- `Apple.Notary.Error` (struct)
+- `Apple.Notary.Error.Detail` (struct)
+- `Apple.Notary.Failure` (enum)
+- `Apple.Notary.Failure.Refusal` (struct)
+- `Apple.Notary.Failure.Refusal.Body` (typealias)
+- `Apple.Notary.Failure.Refusal.Buffer` (typealias)
+- `Apple.Notary.Failure.Refusal.Failure` (typealias)
+- `Apple.Notary.Failure.Refusal.Input` (typealias)
+- `Apple.Notary.Failure.Refusal.Output` (typealias)
+- `Apple.Notary.Submission` (enum)
+- `Apple.Notary.Submission.Create` (struct)
+- `Apple.Notary.Submission.ID` (struct)
+- `Apple.Notary.Submission.Log` (struct)
+- `Apple.Notary.Submission.Log.Attributes` (struct)
+- `Apple.Notary.Submission.Log.Resource` (struct)
+- `Apple.Notary.Submission.Receipt` (struct)
+- `Apple.Notary.Submission.Receipt.Resource` (struct)
+- `Apple.Notary.Submission.Report` (struct)
+- `Apple.Notary.Submission.Report.Attributes` (struct)
+- `Apple.Notary.Submission.Report.Resource` (struct)
+- `Apple.Notary.Submission.Status` (struct)
+- `Apple.Notary.Submissions` (struct)
+- `Apple.Notary.Submissions.Interface` (protocol)
+- `Apple.Notary.Upload` (struct)
+
+### Apple_Notary_HTTP_Client
+
+- `Apple.Notary.Key` (struct)
+- `Apple.Notary.Token` (struct)
+- `Apple.Notary.Token.Error` (enum)
+
+### Apple_Notary_Release
+
+- `Apple.Notary.Notarization` (struct)
+- `Apple.Notary.Notarization.Failure` (enum)
+
+## Operations
+
+### `Apple.Notary.Submissions`
+
+- `submit(_:)`: `POST /`
+- `report(id:)`: `GET /`
+- `log(id:)`: `GET /`
