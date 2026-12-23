@@ -53,7 +53,7 @@
             let notary = try api()
             let receipt: Apple.Notary.Submission.Receipt
             do throws(Apple.Notary.Failure) {
-                let digest = NIST.FIPS.`180`.`4`.SHA256.digest(archive)
+                let digest = NIST.FIPS.`180-4`.SHA256.digest(archive)
                 receipt = try await notary.submissions.submit(.init(name: name, sha256: digest))
             } catch {
                 throw .apple(error)

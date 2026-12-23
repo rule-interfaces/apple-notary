@@ -2,7 +2,7 @@ public import Coder
 public import JSON
 public import NIST_FIPS_180_4
 
-extension NIST.FIPS.`180`.`4`.Digest: JSON.Coded {
+extension NIST.FIPS.`180-4`.Digest: JSON.Coded {
 
     static func validated(_ text: String) throws(JSON.Error) -> Self {
         guard let digest = Self(hex: text) else {

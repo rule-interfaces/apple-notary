@@ -97,7 +97,7 @@
 
             let submission = try #require(wire.to(host: "/notary/v2/submissions").first)
             let text = Swift.String(decoding: (submission.content ?? []).map(\.bitPattern), as: UTF8.self)
-            #expect(text.contains(#""sha256":"\#(NIST.FIPS.`180`.`4`.SHA256.digest(Self.bytes).hex)""#))
+            #expect(text.contains(#""sha256":"\#(NIST.FIPS.`180-4`.SHA256.digest(Self.bytes).hex)""#))
         }
 
         @Test(.timeLimit(.minutes(1)))

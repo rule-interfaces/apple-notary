@@ -29,7 +29,7 @@ extension Apple.Notary.API.Test {
 }
 
 extension Apple.Notary.API.Test.Integration {
-    static let digest = NIST.FIPS.`180`.`4`.Digest(bytes: [Byte](repeating: Byte(bitPattern: 0xab), count: 32))
+    static let digest = NIST.FIPS.`180-4`.Digest(bytes: [Byte](repeating: Byte(bitPattern: 0xab), count: 32))
 
     @Test(.timeLimit(.minutes(1)))
     func `a submission is POST /notary/v2/submissions with its name and digest as JSON`() throws {
