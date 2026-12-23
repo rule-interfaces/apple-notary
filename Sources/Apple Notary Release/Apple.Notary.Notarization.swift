@@ -77,19 +77,12 @@
             } catch {
                 throw .upload("Apple named the bucket \(upload.bucket), which is not a host name")
             }
-            let token = IETF.RFC.`9110`.Field(name: .init(unchecked: "x-amz-security-token"), value: .init(unchecked: upload.sessionToken))
             let client = Amazon.S3.client(
                 bucket: bucket,
-                credential: Amazon.Signature.Credential(id: upload.accessKeyID, secret: upload.secretAccessKey),
+                credential: Amazon.Signature.Credential(id: upload.accessKeyID, secret: upload.secretAccessKey, token: upload.sessionToken),
                 now: { Int(now().components.seconds) },
                 over: network
             )
-            .prepared { request throws(HTTP.Client.Error) in
-                var request = request
-                request.headers.remove(token.name)
-                request.headers.append(token)
-                return request
-            }
             do throws(Amazon.S3.Failure) {
                 try await Amazon.S3.API(over: client).objects.write(archive, to: Amazon.S3.Key(rawValue: upload.object))
             } catch {
