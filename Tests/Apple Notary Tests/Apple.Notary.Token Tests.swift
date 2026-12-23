@@ -34,7 +34,7 @@
             let parts = token.compact.split(separator: ".").map(String.init)
 
             #expect(parts.count == 3)
-            #expect(parts[0] == #"{"alg":"ES256","kid":"KEY1234567","typ":"JWT"}"#.utf8.map(Byte.init(_:)).base64.url.encoded())
+            #expect(parts[0] == #"{"typ":"JWT","alg":"ES256","kid":"KEY1234567"}"#.utf8.map(Byte.init(_:)).base64.url.encoded())
             #expect(
                 parts[1]
                     == #"{"iss":"issuer-1","iat":1000,"exp":2200,"aud":"appstoreconnect-v1"}"#.utf8.map(Byte.init(_:)).base64.url.encoded()
