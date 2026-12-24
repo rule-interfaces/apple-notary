@@ -11,7 +11,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.package(url: "https://github.com/rule-interfaces/apple-notary", branch: "main")`
 - `.product(name: "Apple Notary", package: "apple-notary")`
 - `.product(name: "Apple Notary HTTP Client", package: "apple-notary")`
-- `.product(name: "Apple Notary Release", package: "apple-notary")`
+- `.product(name: "Apple Notary Release", package: "apple-notary")`, which needs `traits: ["Release"]` on the `.package` line
 - `.product(name: "Apple Notary Test Support", package: "apple-notary")`
 
 ## Products
