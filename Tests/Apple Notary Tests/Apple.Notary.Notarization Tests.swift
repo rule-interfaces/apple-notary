@@ -4,7 +4,7 @@
     @testable import Apple_Notary_Release
     import Apple_Notary_Test_Support
     import Byte
-    import NIST_FIPS_180_4
+    import NIST_FIPS_180
     import File_System
     import File_System_Interface
     import HTTP
@@ -97,7 +97,7 @@
 
             let submission = try #require(wire.to(host: "/notary/v2/submissions").first)
             let text = Swift.String(decoding: (submission.content ?? []).map(\.bitPattern), as: UTF8.self)
-            #expect(text.contains(#""sha256":"\#(NIST.FIPS.`180-4`.SHA256.digest(Self.bytes).hex)""#))
+            #expect(text.contains(#""sha256":"\#(NIST.FIPS.`180`.SHA256.digest(Self.bytes).hex)""#))
         }
 
         @Test(.timeLimit(.minutes(1)))

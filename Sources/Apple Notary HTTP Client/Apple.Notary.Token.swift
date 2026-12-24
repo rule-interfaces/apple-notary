@@ -1,12 +1,12 @@
 #if HTTPClient
     internal import Byte
-    internal import NIST_FIPS_186_5
+    internal import NIST_FIPS_186
     internal import IETF_RFC_5915
     internal import IETF_RFC_5958
     internal import IETF_RFC_7468
     internal import IETF_RFC_7515
     internal import IETF_RFC_7518
-    internal import ISO_8825
+    internal import ISO_8825_1
     public import Apple_Notary
 
     extension Apple.Notary {
@@ -27,7 +27,7 @@
             let claims = #"{"iss":"\#(key.issuer)","iat":\#(issued),"exp":\#(issued + Self.lifetime),"aud":"appstoreconnect-v1"}"#
             let private_ = try Self.scalar(pem: key.pem)
             do {
-                let signer = IETF.RFC.`7518`.Signer(try NIST.FIPS.`186-5`.ECDSA.P256.PrivateKey(rawRepresentation: private_))
+                let signer = IETF.RFC.`7518`.Signer(try NIST.FIPS.`186`.ECDSA.P256.PrivateKey(rawRepresentation: private_))
                 let header = try IETF.RFC.`7515`.Header(algorithm: signer.algorithm.description, identifier: key.id, type: "JWT")
                 self.init(compact: try IETF.RFC.`7515`.JWS(header: header, payload: [Byte](utf8: claims)).signed(by: signer).description)
             } catch {

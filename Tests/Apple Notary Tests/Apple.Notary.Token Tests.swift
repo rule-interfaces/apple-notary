@@ -3,7 +3,7 @@
     @testable import Apple_Notary_HTTP_Client
     import Byte
     import IETF_RFC_4648
-    import NIST_FIPS_186_5
+    import NIST_FIPS_186
     import HTTP
     import HTTP_Client
     import HTTP_Client_Interface
@@ -46,9 +46,9 @@
             let token = try Apple.Notary.Token(key: Self.key, now: .seconds(1_000))
             let parts = token.compact.split(separator: ".").map(String.init)
             let scalar = try Apple.Notary.Token.scalar(pem: Self.pem)
-            let publicKey = try NIST.FIPS.`186-5`.ECDSA.P256.PrivateKey(rawRepresentation: scalar).publicKey
+            let publicKey = try NIST.FIPS.`186`.ECDSA.P256.PrivateKey(rawRepresentation: scalar).publicKey
             let raw = try #require(String(parts[2]).base64.url.decoded()).map(\.bitPattern)
-            let signature = try NIST.FIPS.`186-5`.ECDSA.P256.Signature(rawRepresentation: raw)
+            let signature = try NIST.FIPS.`186`.ECDSA.P256.Signature(rawRepresentation: raw)
 
             #expect(raw.count == 64)
             #expect(publicKey.isValidSignature(signature, for: Array((parts[0] + "." + parts[1]).utf8)))

@@ -5,7 +5,7 @@
     import Amazon_S3_HTTP_Client
     import Amazon_Signature
     public import Byte
-    import NIST_FIPS_180_4
+    import NIST_FIPS_180
     import HTTP_Client_Interface
     public import HTTP
     public import HTTP_Client
@@ -53,7 +53,7 @@
             let notary = try api()
             let receipt: Apple.Notary.Submission.Receipt
             do throws(Apple.Notary.Failure) {
-                let digest = NIST.FIPS.`180-4`.SHA256.digest(archive)
+                let digest = NIST.FIPS.`180`.SHA256.digest(archive)
                 receipt = try await notary.submissions.submit(.init(name: name, sha256: digest))
             } catch {
                 throw .apple(error)
