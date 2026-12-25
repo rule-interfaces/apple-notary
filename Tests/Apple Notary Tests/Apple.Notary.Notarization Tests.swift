@@ -261,5 +261,51 @@
             await #expect(throws: Release.App.Failure.self) { try await contract.notarize(path) }
             await #expect(throws: Release.App.Failure.self) { try await contract.staple("/tmp/App.app") }
         }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `the contract fails a refused notarization with Apple's reason`() async throws {
+            let path: Path::Path = "/tmp/apple-notary-refused-test.zip"
+            try File.System.Writing.system.write(Self.bytes, to: path, intermediates: .created, options: .init())
+            defer { try? File.System.Writing.system.delete(at: path, contents: .deleted) }
+            let contract = Release.App.Notarization.notary(
+                Self.failing { _ throws(HTTP.Client.Error) in
+                    HTTP.Router.Response(
+                        status: .badRequest,
+                        headers: [],
+                        content: Array(#"{"errors":[{"code":"INVALID","title":"Invalid submission"}]}"#.utf8).map(Byte.init(bitPattern:))
+                    )
+                },
+                reading: .system,
+                running: Process.Running { _ in Process.Output(status: .exited(code: 0), stdout: [], stderr: []) },
+                path: []
+            )
+
+            let failure = await #expect(throws: Release.App.Failure.self) { try await contract.notarize(path) }
+
+            #expect(failure?.description == "Apple refused the request with \(HTTP.Status.badRequest): Invalid submission")
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a cancelled call to the contract ends while Apple is still working`() async throws {
+            let path: Path::Path = "/tmp/apple-notary-cancelled-test.zip"
+            try File.System.Writing.system.write(Self.bytes, to: path, intermediates: .created, options: .init())
+            defer { try? File.System.Writing.system.delete(at: path, contents: .deleted) }
+            let contract = Release.App.Notarization.notary(
+                Apple.Notary.Notarization(
+                    key: Apple.Notary.Token.Test.key,
+                    network: Self.notarization(Wire(), statuses: [.inProgress]).network,
+                    now: { .seconds(1_000) }
+                ),
+                reading: .system,
+                running: Process.Running { _ in Process.Output(status: .exited(code: 0), stdout: [], stderr: []) },
+                path: []
+            )
+
+            let call = Task { try await contract.notarize(path) }
+            call.cancel()
+            let failure = await #expect(throws: Release.App.Failure.self) { try await call.value }
+
+            #expect(failure?.description == "Apple gave no verdict on submission submission-1 in time")
+        }
     }
 #endif

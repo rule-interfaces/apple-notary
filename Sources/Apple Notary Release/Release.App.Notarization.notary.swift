@@ -2,14 +2,12 @@
     public import Apple_Notary
     import Apple_Notary_HTTP_Client
     import Byte
-    internal import Dispatch
     public import File_System
     public import File_System_Interface
     public import Path
     public import Process
     public import Process_Interface
     public import Release_App
-    import Synchronization
 
     extension Release.App.Notarization {
         public static func notary(
@@ -35,16 +33,11 @@
                         throw .init("could not read \(input.archive.string)")
                     }
                     let name = Swift.String(input.archive.string.split(separator: "/").suffix(1).joined())
-                    // SAFETY: a lock because the task that notarizes and the thread that waits for it share the one failure; the semaphore orders the two.
-                    let outcome = Mutex<Apple.Notary.Notarization.Failure?>(nil)
-                    Self.blocking {
-                        do throws(Apple.Notary.Notarization.Failure) {
-                            try await notarization.notarize(bytes, named: name)
-                        } catch {
-                            outcome.withLock { $0 = error }
-                        }
+                    do throws(Apple.Notary.Notarization.Failure) {
+                        try await notarization.notarize(bytes, named: name)
+                    } catch {
+                        throw .init(error.description)
                     }
-                    if let failure = outcome.withLock({ $0 }) { throw .init(failure.description) }
                 },
                 staple: { input throws(Release.App.Failure) in
                     let configuration = Process.Spawn.Configuration(
@@ -66,16 +59,6 @@
                     }
                 }
             )
-        }
-
-        static func blocking(_ body: @escaping @Sendable () async -> Void) {
-            let done = DispatchSemaphore(value: 0)
-            let work = Task {
-                await body()
-                done.signal()
-            }
-            done.wait()
-            work.cancel()
         }
     }
 #endif
