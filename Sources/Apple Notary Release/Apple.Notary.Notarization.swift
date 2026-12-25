@@ -1,4 +1,5 @@
 #if Release
+    import Product_Macro
     import Amazon_S3
     public import Apple_Notary
     public import Apple_Notary_HTTP_Client
@@ -14,34 +15,19 @@
     import IETF_RFC_9110
 
     extension Apple.Notary {
+        @Memberwise
         public struct Notarization: Sendable {
             public var key: Apple.Notary.Key
             public var network: HTTP.Client
             public var now: @Sendable () -> Duration
-            public var interval: Duration
-            public var timeout: Duration
-            public var sleep: @Sendable (Duration) async throws(CancellationError) -> Void
-
-            public init(
-                key: Apple.Notary.Key,
-                network: HTTP.Client,
-                now: @escaping @Sendable () -> Duration,
-                interval: Duration = .seconds(15),
-                timeout: Duration = .seconds(3 * 3600),
-                sleep: @escaping @Sendable (Duration) async throws(CancellationError) -> Void = { duration throws(CancellationError) in
-                    do {
-                        try await ContinuousClock().sleep(for: duration)
-                    } catch {
-                        throw CancellationError()
-                    }
+            public var interval: Duration = .seconds(15)
+            public var timeout: Duration = .seconds(3 * 3600)
+            public var sleep: @Sendable (Duration) async throws(CancellationError) -> Void = { duration throws(CancellationError) in
+                do {
+                    try await ContinuousClock().sleep(for: duration)
+                } catch {
+                    throw CancellationError()
                 }
-            ) {
-                self.key = key
-                self.network = network
-                self.now = now
-                self.interval = interval
-                self.timeout = timeout
-                self.sleep = sleep
             }
         }
     }

@@ -26,6 +26,7 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/apple", branch: "main"),
         .package(url: "https://github.com/rule-codes/interface", branch: "main"),
         .package(url: "https://github.com/rule-codes/http", branch: "main"),
@@ -96,6 +97,7 @@ let package = Package(
                 .product(name: "Coder Macros", package: "coder"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(
@@ -139,6 +141,7 @@ let package = Package(
                 .product(name: "Process", package: "process", condition: .when(traits: ["Release"])),
                 .product(name: "Process Interface", package: "process", condition: .when(traits: ["Release"])),
                 .product(name: "Release App", package: "release", condition: .when(traits: ["Release"])),
+                .product(name: "Product Macro", package: "product", condition: .when(traits: ["Release"])),
             ]
         ),
         .target(

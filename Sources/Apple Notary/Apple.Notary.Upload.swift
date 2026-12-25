@@ -1,9 +1,11 @@
 import Coder_Macros
 public import JSON
 public import JSON_Macros
+import Product_Macro
 
 extension Apple.Notary {
     @Coded
+    @Memberwise
     @frozen public struct Upload: JSON.Coded, Hashable, Sendable {
         @Named("awsAccessKeyId")
         public var accessKeyID: String
@@ -13,13 +15,5 @@ extension Apple.Notary {
         public var sessionToken: String
         public var bucket: String
         public var object: String
-
-        public init(accessKeyID: String, secretAccessKey: String, sessionToken: String, bucket: String, object: String) {
-            self.accessKeyID = accessKeyID
-            self.secretAccessKey = secretAccessKey
-            self.sessionToken = sessionToken
-            self.bucket = bucket
-            self.object = object
-        }
     }
 }
