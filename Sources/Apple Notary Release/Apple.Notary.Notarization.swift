@@ -10,7 +10,6 @@
     import HTTP_Client_Interface
     public import HTTP
     public import HTTP_Client
-    import IETF_RFC_1123
     import IETF_RFC_3986
     import IETF_RFC_9110
 
@@ -57,20 +56,20 @@
         }
 
         func upload(_ archive: [Byte], to upload: Apple.Notary.Upload) async throws(Apple.Notary.Notarization.Failure) {
-            let bucket: Amazon.S3.Bucket
+            let address: Amazon.S3.Address
             do {
-                bucket = Amazon.S3.Bucket(name: upload.bucket, host: try IETF.RFC.`1123`.Domain("s3.\(Self.region).amazonaws.com"), region: Self.region)
+                address = try Amazon.S3.Address(region: Self.region)
             } catch {
-                throw .upload("Apple named the bucket \(upload.bucket), which is not a host name")
+                throw .upload("Amazon's region \(Self.region) does not give a host name")
             }
             let client = Amazon.S3.client(
-                bucket: bucket,
+                of: address,
                 credential: Amazon.Signature.Credential(id: upload.accessKeyID, secret: upload.secretAccessKey, token: upload.sessionToken),
                 now: { Int(now().components.seconds) },
                 over: network
             )
             do throws(Amazon.S3.Failure) {
-                try await Amazon.S3.API(over: client).objects.write(archive, to: Amazon.S3.Key(rawValue: upload.object))
+                _ = try await Amazon.S3.API(over: client).putObject(bucket: upload.bucket, key: upload.object, .init(), .init(archive))
             } catch {
                 throw .upload("Amazon did not take the archive: \(error)")
             }

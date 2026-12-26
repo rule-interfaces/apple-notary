@@ -82,7 +82,7 @@
             #expect(text.contains(#""submissionName":"App.zip""#))
             let upload = try #require(wire.to(host: "amazonaws.com").first)
             #expect(upload.method == .put)
-            #expect(upload.target.reference == "https://notary-submissions.s3.us-west-2.amazonaws.com/prod/submission-1")
+            #expect(upload.target.reference == "https://notary-submissions.s3.us-west-2.amazonaws.com/prod/submission-1?x-id=PutObject")
             #expect(upload.headers[.init(unchecked: "x-amz-security-token")].first?.text == "token")
             let authorization = try #require(upload.headers[.authorization].first?.text)
             #expect(authorization.contains("x-amz-security-token"))

@@ -54,7 +54,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/nist-fips-186", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-1123", branch: "main"),
         .package(url: "https://github.com/rule-codes/amazon-signature", branch: "main"),
         .package(
             url: "https://github.com/rule-interfaces/amazon-s3",
@@ -134,7 +133,6 @@ let package = Package(
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Release"])),
                 .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["Release"])),
                 .product(name: "HTTP Client Interface", package: "http-client", condition: .when(traits: ["Release"])),
-                .product(name: "IETF RFC 1123", package: "ietf-rfc-1123", condition: .when(traits: ["Release"])),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Release"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Release"])),
                 .product(name: "Path", package: "path", condition: .when(traits: ["Release"])),
