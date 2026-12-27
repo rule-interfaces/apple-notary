@@ -1,3 +1,3 @@
 extension Apple.Notary {
-    @frozen public enum Submission {}
+    public enum Submission {}
 }
