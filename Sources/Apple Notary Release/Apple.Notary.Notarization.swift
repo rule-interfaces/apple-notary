@@ -21,18 +21,21 @@
             public var now: @Sendable () -> Duration
             public var interval: Duration = .seconds(15)
             public var timeout: Duration = .seconds(3 * 3600)
-            public var sleep: @Sendable (Duration) async throws(CancellationError) -> Void = { duration throws(CancellationError) in
-                do {
-                    try await ContinuousClock().sleep(for: duration)
-                } catch {
-                    throw CancellationError()
-                }
-            }
+            public var sleep: @Sendable (Duration) async throws(CancellationError) -> Void = Apple.Notary.Notarization.wait
         }
     }
 
     extension Apple.Notary.Notarization {
         static let region = "us-west-2"
+
+        @usableFromInline
+        static let wait: @Sendable (Duration) async throws(CancellationError) -> Void = { duration throws(CancellationError) in
+            do {
+                try await ContinuousClock().sleep(for: duration)
+            } catch {
+                throw CancellationError()
+            }
+        }
 
         public func notarize(_ archive: [Byte], named name: String) async throws(Apple.Notary.Notarization.Failure) {
             let notary = try api()
