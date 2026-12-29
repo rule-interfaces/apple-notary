@@ -1,18 +1,44 @@
 # apple-notary
 
+An unofficial interface for the Apple API. Not affiliated with or endorsed by Apple.
+
 Apple's notary web API, for Swift
 
 Class: composition.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
 - `.package(url: "https://github.com/rule-interfaces/apple-notary", branch: "main")`
 - `.product(name: "Apple Notary", package: "apple-notary")`
-- `.product(name: "Apple Notary HTTP Client", package: "apple-notary")`
+- `.product(name: "Apple Notary HTTP Client", package: "apple-notary")`, which needs `traits: ["HTTPClient"]` on the `.package` line
 - `.product(name: "Apple Notary Release", package: "apple-notary")`, which needs `traits: ["Release"]` on the `.package` line
 - `.product(name: "Apple Notary Test Support", package: "apple-notary")`
+
+Module `Async` here has the same name as the one of vapor/core; to use both, write:
+
+`.product(name: "Async", package: "core", moduleAliases: ["Async": "VaporAsync"])`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `HTTP` here has the same name as the one of Zewo/zewo, and no alias is known to build both into one app.
+
+Module `Path` here has the same name as the one of mxcl/path.swift; to use both, write:
+
+`.product(name: "Path", package: "path.swift", moduleAliases: ["Path": "MXPath"])`
+
+Module `Path` here has the same name as the one of mxcl/swift-sh, and no alias is known to build both into one app.
+
+Module `Storage` here has the same name as the one of supabase/supabase-swift; to use both, write:
+
+`.product(name: "Storage", package: "supabase-swift", moduleAliases: ["Storage": "SupabaseStorage"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 
@@ -81,6 +107,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ### `Apple.Notary.Submissions`
 
-- `submit(_:)`: `POST /`
-- `report(id:)`: `GET /`
-- `log(id:)`: `GET /`
+- `submit(_:)`: `POST /notary/v2/submissions`
+- `report(id:)`: `GET /notary/v2/submissions/{id}`
+- `log(id:)`: `GET /notary/v2/submissions/{id}/logs`
