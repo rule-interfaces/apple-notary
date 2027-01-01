@@ -18,6 +18,7 @@
     import Process_Interface
     import Release_App
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension Apple.Notary.Notarization {
@@ -70,7 +71,7 @@
             )
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an accepted archive is submitted with its name and digest, then written to the object Apple names with the session token signed`() async throws {
             let wire = Wire()
 
@@ -89,7 +90,7 @@
             #expect(upload.content?.map(\.bitPattern) == Self.bytes.map(\.bitPattern))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the submission's digest is the SHA-256 of the archive`() async throws {
             let wire = Wire()
 
@@ -100,7 +101,7 @@
             #expect(text.contains(#""sha256":"\#(NIST.FIPS.`180`.SHA256.digest(Self.bytes).hex)""#))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `it looks again after the interval while Apple is still working`() async throws {
             let wire = Wire()
             let slept = Count()
@@ -110,7 +111,7 @@
             #expect(slept.value.load(ordering: .sequentiallyConsistent) == 2)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a rejected archive fails with the verdict and the developer log`() async throws {
             let wire = Wire()
 
@@ -119,7 +120,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `no verdict within the timeout fails with the submission's id`() async throws {
             let wire = Wire()
 
@@ -128,7 +129,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the contract notarizes an archive it reads and staples with xcrun`() async throws {
             let wire = Wire()
             // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
@@ -154,7 +155,7 @@
             #expect(commands.withLock { $0 } == [["PATH=/usr/bin", "xcrun", "stapler", "staple", "/tmp/App.app"]])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a failed stapler is a failure with what it said`() async {
             let contract = Release.App.Notarization.notary(
                 Self.notarization(Wire()),
@@ -176,7 +177,7 @@
             )
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a refused submission fails with Apple's reason and says it`() async throws {
             let failure = await #expect(throws: Apple.Notary.Notarization.Failure.self) {
                 try await Self.notarization(Wire()).notarize(Self.bytes, named: "")
@@ -194,7 +195,7 @@
             #expect(failure.description.hasSuffix("no reason given"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a service that cannot be reached fails as unreachable`() async {
             let notarization = Self.failing { _ throws(HTTP.Client.Error) in throw .unreachable }
 
@@ -203,7 +204,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an answer that does not read fails as unreadable`() async {
             let notarization = Self.failing { _ throws(HTTP.Client.Error) in
                 HTTP.Router.Response(status: .ok, headers: [], content: Array("not JSON".utf8).map(Byte.init(bitPattern:)))
@@ -214,7 +215,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `without a sleep of its own it waits on the clock between looks`() async throws {
             var notarization = Apple.Notary.Notarization(
                 key: Apple.Notary.Token.Test.key,
@@ -226,7 +227,7 @@
             try await notarization.notarize(Self.bytes, named: "App.zip")
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a log answered without content is empty`() async throws {
             let notarization = Self.notarization(Wire())
             let logless = Self.failing { request throws(HTTP.Client.Error) in
@@ -246,7 +247,7 @@
             #expect(failure.description.hasSuffix("ended with Invalid"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the contract fails with the verdict, and with a stapler that said nothing`() async throws {
             let path: Path::Path = "/tmp/apple-notary-rejected-test.zip"
             try File.System.Writing.system.write(Self.bytes, to: path, intermediates: .created, options: .init())
@@ -262,7 +263,7 @@
             await #expect(throws: Release.App.Failure.self) { try await contract.staple("/tmp/App.app") }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the contract fails a refused notarization with Apple's reason`() async throws {
             let path: Path::Path = "/tmp/apple-notary-refused-test.zip"
             try File.System.Writing.system.write(Self.bytes, to: path, intermediates: .created, options: .init())
@@ -285,7 +286,7 @@
             #expect(failure?.description == "Apple refused the request with \(HTTP.Status.badRequest): Invalid submission")
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a cancelled call to the contract ends while Apple is still working`() async throws {
             let path: Path::Path = "/tmp/apple-notary-cancelled-test.zip"
             try File.System.Writing.system.write(Self.bytes, to: path, intermediates: .created, options: .init())

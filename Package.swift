@@ -75,6 +75,7 @@ let package = Package(
             branch: "main",
             traits: [.trait(name: "App", condition: .when(traits: ["Release"]))]
         ),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -174,6 +175,7 @@ let package = Package(
                 .product(name: "Process Interface", package: "process", condition: .when(traits: ["Release"])),
                 .product(name: "Release App", package: "release", condition: .when(traits: ["Release"])),
                 .product(name: "NIST FIPS 180", package: "nist-fips-180"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

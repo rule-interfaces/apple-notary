@@ -10,6 +10,7 @@
     import HTTP_Router
     import Apple_Notary_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension Apple.Notary.Token {
@@ -28,7 +29,7 @@
 
         static let key = Apple.Notary.Key(issuer: "issuer-1", id: "KEY1234567", pem: pem)
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the token is three parts, with the key's id and the issuer, valid for twenty minutes`() throws {
             let token = try Apple.Notary.Token(key: Self.key, now: .seconds(1_000))
             let parts = token.compact.split(separator: ".").map(String.init)
@@ -41,7 +42,7 @@
             )
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the signature is the raw r and s of ES256 over the first two parts, and the key's public key verifies it`() throws {
             let token = try Apple.Notary.Token(key: Self.key, now: .seconds(1_000))
             let parts = token.compact.split(separator: ".").map(String.init)
@@ -54,14 +55,14 @@
             #expect(publicKey.isValidSignature(signature, for: Array((parts[0] + "." + parts[1]).utf8)))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a text that is not a PKCS 8 private key is refused`() {
             #expect(throws: Apple.Notary.Token.Error.key) {
                 _ = try Apple.Notary.Token(key: .init(issuer: "i", id: "k", pem: "not a key"), now: .zero)
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the client sends to appstoreconnect.apple.com with the token as bearer, and the router reads the request back`() async throws {
             // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let asked = Mutex<[HTTP.Router.Request]>([])

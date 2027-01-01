@@ -8,6 +8,7 @@ import IETF_RFC_9110
 import Interface
 import Interface_Test_Support
 import NIST_FIPS_180
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 extension Apple.Notary.API {
@@ -31,7 +32,7 @@ extension Apple.Notary.API.Test {
 extension Apple.Notary.API.Test.Integration {
     static let digest = NIST.FIPS.`180`.SHA256.digest([Byte](repeating: Byte(bitPattern: 0xab), count: 32))
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a submission is POST /notary/v2/submissions with its name and digest as JSON`() throws {
         let call = Apple.Notary.API.Call.submissions(.submit(.init(name: "App.zip", sha256: Self.digest)))
         let request = try Apple.Notary.API.Test.request(call)
@@ -41,7 +42,7 @@ extension Apple.Notary.API.Test.Integration {
         #expect(Apple.Notary.API.Test.body(request) == #"{"submissionName":"App.zip","sha256":"\#(Self.digest.hex)"}"#)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a status is GET /notary/v2/submissions/{id} and its log is GET .../logs`() throws {
         let report = try Apple.Notary.API.Test.request(.submissions(.report(id: "abc")))
         let log = try Apple.Notary.API.Test.request(.submissions(.log(id: "abc")))
@@ -52,7 +53,7 @@ extension Apple.Notary.API.Test.Integration {
         #expect(log.target.reference == "/notary/v2/submissions/abc/logs")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `the router reads each request back as the call that printed it`() throws {
         for call in [
             Apple.Notary.API.Call.submissions(.submit(.init(name: "App.zip", sha256: Self.digest))),
@@ -64,7 +65,7 @@ extension Apple.Notary.API.Test.Integration {
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `the served fake answers a submission with Apple's JSON and refuses an unknown id with 404`() async throws {
         let submitted = Interface::Interface.Recording<Apple.Notary.Submission.Create>()
         let serve = Apple.Notary.API.served(.holding(submitted, statuses: [.rejected]))
@@ -81,7 +82,7 @@ extension Apple.Notary.API.Test.Integration {
         #expect(missing.status == .notFound)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a report gives its submission, its status and its name`() async throws {
         let report = try await Apple.Notary.API.holding(statuses: [.rejected]).submissions.report(id: "submission-1")
 
