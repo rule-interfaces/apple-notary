@@ -42,14 +42,14 @@ extension Apple.Notary.Failure.Refusal: Coding {
             buffer.content = nil
             return
         }
-        var text: [UInt8] = []
+        let text: [Byte]
         do throws(JSON.Error) {
-            try Apple.Notary.Error.coder.serialize(error, into: &text)
+            text = try Apple.Notary.Error.coder.serialize(error)
         } catch {
             throw .unprintable
         }
         buffer.headers.append(HTTP.Field(name: .contentType, value: .init(unchecked: "application/json")))
-        buffer.content = text.map(Byte.init(bitPattern:))
+        buffer.content = text
     }
 }
 
