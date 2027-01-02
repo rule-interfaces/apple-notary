@@ -107,7 +107,7 @@
                 let request = IETF.RFC.`9110`.Message.Request<[Byte]>(method: .get, target: .resource(IETF.RFC.`3986`.URI(unchecked: address)))
                 let response = try await network.send(request)
                 guard response.status == .ok else { return nil }
-                return String(decoding: (response.content ?? []).map(\.bitPattern), as: UTF8.self)
+                return String(decoding: response.content ?? [], as: UTF8.self)
             } catch {
                 return nil
             }

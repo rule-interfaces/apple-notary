@@ -40,7 +40,7 @@
             let value = Atomic<Int>(0)
         }
 
-        static let bytes: [Byte] = Array("archive".utf8).map(Byte.init(bitPattern:))
+        static let bytes: [Byte] = [Byte](utf8: "archive")
 
         static func notarization(
             _ wire: Wire,
@@ -59,7 +59,7 @@
                 if reference.contains("amazonaws.com") {
                     return HTTP.Router.Response(status: .ok, headers: [], content: [])
                 }
-                return HTTP.Router.Response(status: .ok, headers: [], content: Array("{\"issues\":[\"bad\"]}".utf8).map(Byte.init(bitPattern:)))
+                return HTTP.Router.Response(status: .ok, headers: [], content: [Byte](utf8: "{\"issues\":[\"bad\"]}"))
             }
             return Apple.Notary.Notarization(
                 key: Apple.Notary.Token.Test.key,
@@ -79,7 +79,7 @@
 
             let submission = try #require(wire.to(host: "/notary/v2/submissions").first)
             #expect(submission.method == .post)
-            let text = Swift.String(decoding: (submission.content ?? []).map(\.bitPattern), as: UTF8.self)
+            let text = Swift.String(decoding: submission.content ?? [], as: UTF8.self)
             #expect(text.contains(#""submissionName":"App.zip""#))
             let upload = try #require(wire.to(host: "amazonaws.com").first)
             #expect(upload.method == .put)
@@ -97,7 +97,7 @@
             try await Self.notarization(wire).notarize(Self.bytes, named: "App.zip")
 
             let submission = try #require(wire.to(host: "/notary/v2/submissions").first)
-            let text = Swift.String(decoding: (submission.content ?? []).map(\.bitPattern), as: UTF8.self)
+            let text = Swift.String(decoding: submission.content ?? [], as: UTF8.self)
             #expect(text.contains(#""sha256":"\#(NIST.FIPS.`180`.SHA256.digest(Self.bytes).hex)""#))
         }
 
@@ -207,7 +207,7 @@
         @Test(.hang)
         func `an answer that does not read fails as unreadable`() async {
             let notarization = Self.failing { _ throws(HTTP.Client.Error) in
-                HTTP.Router.Response(status: .ok, headers: [], content: Array("not JSON".utf8).map(Byte.init(bitPattern:)))
+                HTTP.Router.Response(status: .ok, headers: [], content: [Byte](utf8: "not JSON"))
             }
 
             await #expect(throws: Apple.Notary.Notarization.Failure.apple(.unreadable)) {
@@ -273,7 +273,7 @@
                     HTTP.Router.Response(
                         status: .badRequest,
                         headers: [],
-                        content: Array(#"{"errors":[{"code":"INVALID","title":"Invalid submission"}]}"#.utf8).map(Byte.init(bitPattern:))
+                        content: [Byte](utf8: #"{"errors":[{"code":"INVALID","title":"Invalid submission"}]}"#)
                     )
                 },
                 reading: .system,
