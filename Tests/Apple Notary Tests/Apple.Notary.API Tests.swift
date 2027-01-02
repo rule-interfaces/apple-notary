@@ -21,7 +21,7 @@ extension Apple.Notary.API {
 
 extension Apple.Notary.API.Test {
     static func body(_ request: HTTP.Router.Request) -> String {
-        String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+        String(decoding: request.content ?? [], as: UTF8.self)
     }
 
     static func request(_ call: Apple.Notary.API.Call) throws -> HTTP.Router.Request {
@@ -62,6 +62,7 @@ extension Apple.Notary.API.Test.Integration {
         ] {
             let request = try Apple.Notary.API.Test.request(call)
             #expect(try Apple.Notary.API.router.call(for: request) == call)
+            #expect(try Apple.Notary.API.Laws.reads(call))
         }
     }
 
@@ -75,7 +76,7 @@ extension Apple.Notary.API.Test.Integration {
         #expect(submitted.calls == [.init(name: "App.zip", sha256: Self.digest)])
 
         let report = await serve(try Apple.Notary.API.Test.request(.submissions(.report(id: "submission-1"))))
-        let text = String(decoding: (report.content ?? []).map(\.bitPattern), as: UTF8.self)
+        let text = String(decoding: report.content ?? [], as: UTF8.self)
         #expect(text.contains(#""status":"Rejected""#))
 
         let missing = await serve(try Apple.Notary.API.Test.request(.submissions(.report(id: "nope"))))
